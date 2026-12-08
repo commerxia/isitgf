@@ -32,6 +32,8 @@
 
 - [Gluten free in Thailand: what to eat + a Thai restaurant card](https://isitgf.app/gluten-free-thailand/)
 
+- [Is this gluten free? Free ingredient and label checker](https://isitgf.app/is-this-gluten-free/)
+
 ## Notes
 - Results come from the ingredient list and allergen statements (Open Food Facts and other sources). Always check the pack you are holding; recipes change.
 - The app does not give medical advice.
