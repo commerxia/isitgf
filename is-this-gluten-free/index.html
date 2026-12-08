@@ -42,6 +42,7 @@ input:focus,textarea:focus{outline:none;border-color:var(--g)}
 .drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:2px dashed var(--g);border-radius:16px;padding:26px 14px;text-align:center;cursor:pointer;background:#f3fbf6}
 .drop img{max-width:100%;max-height:260px;border-radius:12px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.drop:focus-visible{outline:3px solid var(--g2);outline-offset:3px}
 .hint{font-size:14px;color:#5c7366;margin-top:8px}
 .res{margin-top:18px;border-radius:16px;padding:18px}
 .res h3{font-size:24px;line-height:1.2}
@@ -99,7 +100,7 @@ footer a{color:#5c7366}
     <b>Take or choose a photo of the ingredient list</b>
     <span class="note">Get the whole list and the allergy line in the shot</span>
    </label>
-   <input type="file" id="file" accept="image/*" class="vh">
+   <input type="file" id="file" accept="image/*" class="vh" tabindex="-1">
    <button class="go" type="submit" id="go-photo" disabled>Is it gluten free?</button>
    <p class="hint">Your photo is sent securely to read the label, then thrown away. We don't keep it. A few free photo checks a day; unlimited in the app.</p>
   </form>
@@ -134,13 +135,14 @@ footer a{color:#5c7366}
  </div>
 </div>
 
-<footer><a href="../">Is It GF? home</a> · <a href="../hidden-gluten-on-labels/">Hidden gluten on labels</a> · <a href="../privacy/">Privacy</a><br>Verdict logic from the Is It GF? app (73c0ed5).</footer>
+<footer><a href="../">Is It GF? home</a> · <a href="../hidden-gluten-on-labels/">Hidden gluten on labels</a> · <a href="../privacy/">Privacy</a><br>Verdict logic from the Is It GF? app (fe76013).</footer>
 
 <script src="../js/verdict.js"></script>
 <script>
 (function(){
 var FN="https://mkpbhglaycvkoexnrois.supabase.co/functions/v1/web-check", ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rcGJoZ2xheWN2a29leG5yb2lzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MjQ4OTU4NDQsImV4cCI6MjA0MDQ3MTg0NH0.dwdnP1UUgRLe4Jb_9ozNkFAzN-JqK8CRRCjtkl9pgJA";
 var $=function(id){return document.getElementById(id)};
+var KNOWN=/(^|[^a-z\u00C0-\u024F])(sugar|salt|water|oil|milk|cream|butter|egg|rice|corn|maize|potato|starch|cocoa|flavou?r|vinegar|yeast|honey|fruit|tomato|onion|garlic|pepper|spice|soy|soya|lecithin|acid|syrup|glucose|fructose|dextrose|vanilla|nut|almond|hazelnut|peanut|chicken|beef|pork|fish|cheese|whey|protein|gelatine?|pectin|citric|ascorbic|sodium|calcium|azucar|azúcar|sal|agua|aceite|leche|huevo|arroz|maíz|maiz|almidón|almidon|sucre|sel|eau|huile|lait|oeuf|œuf|riz|amidon|zucker|salz|wasser|öl|milch|reis|stärke|zucchero|sale|acqua|olio|latte|uovo|riso|amido|açúcar|acucar|água|óleo|leite|ovo|arroz|amido|cukier|sól|woda|olej|mleko|ryż|skrobia|suiker|zout|water|olie|melk|rijst|zetmeel|socker|vatten|mjölk|ris|stärkelse)/i;
 var res=$('res'), pop=$('pop'), file=$('file'), photo=null, popShown=false, lastFocus=null;
 function seen(k){try{if(sessionStorage.getItem(k))return true;sessionStorage.setItem(k,'1')}catch(_){}return false}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -211,6 +213,8 @@ $('f-text').onsubmit=function(e){
  if(/[^\u0000-\u024F\u1E00-\u1EFF\u2010-\u2027\u2100-\u214F\u00B0-\u00BF\s]/.test(text)){show('unknown',name,[],"We can't read ingredients in this language here yet. Snap a photo of the label instead and we'll read it for you 📸");return}
  var items=text.split(/[,;\n]+/).map(function(x){return x.trim()}).filter(function(x){return /[a-zA-Z\u00C0-\u024F]{3,}/.test(x)});
  if(items.length<2&&!/[a-zA-Z\u00C0-\u024F]{4,}/.test(text)){show('unknown',name,[],"That doesn't look like an ingredient list yet. Paste the whole list from the pack, separated by commas.");return}
+ // Green only if we recognise at least one everyday ingredient word in a language our check covers.
+ if(!KNOWN.test(text)){show('unknown',name,[],"We couldn't recognise these ingredients, so we can't call it. Try the list in English, or snap a photo of the label 📸");return}
  show(v.verdict,name,listFor(v));
 };
 
