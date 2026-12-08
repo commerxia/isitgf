@@ -43,6 +43,9 @@ input:focus,textarea:focus{outline:none;border-color:var(--g)}
 .drop img{max-width:100%;max-height:260px;border-radius:12px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .drop:focus-visible{outline:3px solid var(--g2);outline-offset:3px}
+.tick{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:15px;margin-top:10px}
+.tick input{width:20px;height:20px;margin-top:3px;flex:none;accent-color:var(--g)}
+input[type=email]{width:100%;font:inherit;font-size:16px;border:2px solid #cfe3d7;border-radius:12px;padding:12px}
 .hint{font-size:14px;color:#5c7366;margin-top:8px}
 .res{margin-top:18px;border-radius:16px;padding:18px}
 .res h3{font-size:24px;line-height:1.2}
@@ -101,8 +104,11 @@ footer a{color:#5c7366}
     <span class="note">Get the whole list and the allergy line in the shot</span>
    </label>
    <input type="file" id="file" accept="image/*" class="vh" tabindex="-1">
+   <label for="email">Your email</label>
+   <input type="email" id="email" required maxlength="254" autocomplete="email" inputmode="email" placeholder="you@example.com">
+   <label class="tick"><input type="checkbox" id="mkt"> Send me gluten-free tips and new guides now and then 💛</label>
    <button class="go" type="submit" id="go-photo" disabled>Is it gluten free?</button>
-   <p class="hint">Your photo is sent securely to read the label, then thrown away. We don't keep it. A few free photo checks a day; unlimited in the app.</p>
+   <p class="hint">Your photo is sent securely to read the label, then thrown away. We keep your email to run the photo check and, only if you tick the box, to send you tips. Unsubscribe anytime. <a href="../privacy/">Privacy</a>. A few free photo checks a day; unlimited in the app.</p>
   </form>
   <div id="res" class="res" hidden></div>
   <p id="live" class="vh" aria-live="polite"></p>
@@ -135,7 +141,7 @@ footer a{color:#5c7366}
  </div>
 </div>
 
-<footer><a href="../">Is It GF? home</a> · <a href="../hidden-gluten-on-labels/">Hidden gluten on labels</a> · <a href="../privacy/">Privacy</a><br>Verdict logic from the Is It GF? app (fe76013).</footer>
+<footer><a href="../">Is It GF? home</a> · <a href="../hidden-gluten-on-labels/">Hidden gluten on labels</a> · <a href="../privacy/">Privacy</a><br>Verdict logic from the Is It GF? app (5341be6).</footer>
 
 <script src="../js/verdict.js"></script>
 <script>
@@ -147,7 +153,11 @@ var res=$('res'), pop=$('pop'), file=$('file'), photo=null, popShown=false, last
 function seen(k){try{if(sessionStorage.getItem(k))return true;sessionStorage.setItem(k,'1')}catch(_){}return false}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function chips(list){return list&&list.length?'<div class="chips">'+list.slice(0,12).map(function(i){return '<span>'+esc(i)+'</span>'}).join('')+'</div>':''}
-function track(e){try{if(window.plausible)plausible(e)}catch(_){}}
+var REST="https://mkpbhglaycvkoexnrois.supabase.co/rest/v1/web_events";
+function ev(name){try{fetch(REST,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+ANON,'Prefer':'return=minimal'},body:JSON.stringify({event:name,page:'is-this-gluten-free'})}).catch(function(){})}catch(_){}}
+ev('view');
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href*="apps.apple.com"]');if(!a)return;var m=a.href.match(/ct=([a-z0-9-]+)/);var ct=m?m[1]:'';ev(/popup/.test(ct)?'store_tap_popup':/top/.test(ct)?'store_tap_top':'store_tap_body')});
+try{var em=localStorage.getItem('gfEmail');if(em)$('email').value=em}catch(_){}
 function tab(which){
  var t=which==='text';
  $('tab-text').setAttribute('aria-selected',t);$('tab-photo').setAttribute('aria-selected',!t);
@@ -166,7 +176,7 @@ function openPop(why){
  else { if(popShown)return;
   $('pop-p').textContent='Next time, just scan the barcode in the shop and get the answer in a second. Free on iPhone.';
   $('pop-x').textContent='Not now'; }
- if(why==='result')popShown=true; lastFocus=document.activeElement; pop.hidden=false; $('pop-go').focus(); track('popup-'+why);
+ if(why==='result')popShown=true; lastFocus=document.activeElement; pop.hidden=false; $('pop-go').focus(); ev('popup_'+why);
 }
 function closePop(){if(pop.hidden)return;pop.hidden=true;if(lastFocus&&lastFocus.focus)lastFocus.focus()}
 $('pop-x').onclick=closePop;
@@ -190,7 +200,6 @@ function show(kind,name,list,extra){
  res.innerHTML=(name?'<p style="margin:0 0 4px;font-weight:700">'+esc(name)+'</p>':'')+'<h3>'+c[1]+'</h3>'+
   ((extra||c[2])?'<p>'+esc(extra||c[2])+'</p>':'')+chips(list);
  res.hidden=false; $('live').textContent=c[1]; res.scrollIntoView({behavior:'smooth',block:'nearest'});
- track('check-'+kind);
  setTimeout(function(){openPop('result')},2200);
 }
 function verdictFor(text,extraGluten,extraCross){
@@ -206,7 +215,7 @@ $('f-text').onsubmit=function(e){
  e.preventDefault();
  var text=$('ing').value.trim(), name=$('name').value.trim();
  if(text.length<3){res.className='res r-unknown';res.innerHTML='<p style="margin:0">Paste the ingredient list first. A product name alone isn\'t enough to tell. Or use 📸 Photo of label.</p>';res.hidden=false;return}
- var v=verdictFor(text);
+ var v=verdictFor(text); ev('check_text');
  if(v.verdict==='contains'||v.verdict==='may_contain'){show(v.verdict,name,listFor(v));return}
  // Only call it clear for a real-looking list in a script our word list covers.
  // Anything else (other scripts, a single short word) is "can't verify", never green.
@@ -235,13 +244,18 @@ file.onchange=function(){
 };
 $('f-photo').onsubmit=function(e){
  e.preventDefault(); if(!photo)return;
+ var email=$('email').value.trim();
+ if(!$('email').checkValidity()||!email){$('email').focus();$('email').reportValidity&&$('email').reportValidity();return}
+ try{localStorage.setItem('gfEmail',email)}catch(_){}
+ ev('email_given');
  var b=$('go-photo'); b.disabled=true; b.textContent='Reading the label… 🔎';
  res.hidden=true;
- fetch(FN,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+ANON,'apikey':ANON},body:JSON.stringify({imageUri:photo})})
+ fetch(FN,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+ANON,'apikey':ANON},body:JSON.stringify({imageUri:photo,email:email,marketingOk:$('mkt').checked})})
  .then(function(r){return r.json().then(function(j){return [r.status,j]})})
  .then(function(x){
   var st=x[0], d=x[1];
-  if(st===429){show('unknown','',[],"That's today's free photo checks. You can still paste the ingredients, or scan as much as you like in the app.");openPop('limit');return}
+  if(st===400&&d&&d.error==='email'){show('unknown','',[],'Please check your email address and try again.');return}
+  if(st===429){ev('limit');show('unknown','',[],"That's today's free photo checks. You can still paste the ingredients, or scan as much as you like in the app.");openPop('limit');return}
   if(st!==200){show('unknown','',[],'Something went wrong reading that photo. Try again in a minute, or paste the ingredients.');return}
   if(d.is_food===false||d.not_for_consumption===true){show('unknown','',[],d.safety_warning||"That doesn't look like food, so a gluten check doesn't apply.");return}
   var all=d.all_ingredients||[];
@@ -249,7 +263,7 @@ $('f-photo').onsubmit=function(e){
   // Same rule as the app: only call it clear when the label was read clearly.
   var couldntRead=all.length===0||d.confidence!=='high';
   if(couldntRead&&v.verdict!=='contains'&&v.verdict!=='may_contain'){show('unknown','',[],"We couldn't read the whole list clearly. Try a sharper, closer photo of the ingredients in good light.");return}
-  show(v.verdict,'',listFor(v));
+  ev('check_photo'); show(v.verdict,'',listFor(v));
  })
  .catch(function(){show('unknown','',[],'Something went wrong. Check your connection and try again.')})
  .then(function(){b.disabled=false;b.textContent='Is it gluten free?'});
