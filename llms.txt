@@ -34,6 +34,8 @@
 
 - [Is this gluten free? Free ingredient and label checker](https://isitgf.app/is-this-gluten-free/)
 
+- [Is it gluten free? Quick answers: rice, buckwheat, oats, beer, soy sauce](https://isitgf.app/is-it-gluten-free-quick-answers/)
+
 ## Notes
 - Results come from the ingredient list and allergen statements (Open Food Facts and other sources). Always check the pack you are holding; recipes change.
 - The app does not give medical advice.
